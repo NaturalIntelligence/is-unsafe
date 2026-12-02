@@ -48,8 +48,10 @@ const HTML_PATTERNS = [
   {
     id: 'html-inline-event-handler',
     description: 'Inline event handler attributes: onclick=, onerror=, onload=, etc.',
-    // \bon ensures we match a word boundary so "phonetic=" is not caught
-    pattern: /\bon\w{1,30}\s*=/i,
+    // Require attribute-like context before "on" so query params such as
+    // "?online=true" or "&only=1" are not treated as handlers. "phonetic="
+    // remains safe because it does not start with "on".
+    pattern: /(?:^|[\s"'/<])on\w{1,30}\s*=/i,
   },
   {
     id: 'html-entity-obfuscated-script',
