@@ -118,8 +118,12 @@ describe('HTML context — inline event handlers', () => {
     safe('only one thing matters');
     safe('ongoing process');
     safe('online shopping');
-    // "on" followed by non-word-boundary is safe — "online=" would be flagged
-    // but we only test no-= variants here
+  });
+
+  it('does not flag query-string keys that merely start with "on"', () => {
+    // https://github.com/NaturalIntelligence/fast-xml-parser/issues/938
+    safe('https://example.test/notes?online=true');
+    safe('https://example.test/?only=1&onto=2');
   });
 
   it('does not flag "on" without the handler pattern', () => {
