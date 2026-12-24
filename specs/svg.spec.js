@@ -136,6 +136,39 @@ describe('SVG context — event handler attributes', () => {
   it('flags uppercase event handlers', () => {
     unsafe('ONLOAD="alert(1)"');
     unsafe('OnError="alert(1)"');
+    unsafe('ONERROR=alert(1)');
+  });
+
+  it('flags handlers in attribute position, including separator bypasses', () => {
+    unsafe('<svg onload=x>');
+    unsafe('<svg/onload=x>');
+    unsafe('<rect\tonclick=x>');
+    unsafe('<rect\nonclick=x>');
+    unsafe('<rect\ronerror=x>');
+    unsafe('<a onclick = "x">');
+    unsafe('<svg src="x"onload=x>');
+    unsafe("<svg src='x'onerror=x>");
+    unsafe('onload=alert(1)');
+  });
+
+  it('flags on*= after a named entity for a quote or slash', () => {
+    unsafe('x&quot;onerror=alert(1)');
+    unsafe('x&apos;onerror=alert(1)');
+    unsafe('<img&sol;onerror=x>');
+    unsafe('x&QUOT;onerror=alert(1)');
+  });
+
+  it('does not flag query parameters or other non-attribute on*= text', () => {
+    safe('?online=true');
+    safe('https://x.com/a?onload=1');
+    safe('https://x.com/a?foo=1&onerror=1');
+    safe('https://x.com/a?foo=1&onmouseover=1');
+    safe('&onx=1');
+    safe('&#63;onload=1');
+    safe('callback(online=true)');
+    safe('version=online=true');
+    safe('phonetic=alphabet');
+    safe('https://x.test/a?b=1&amp;online=true');
   });
 });
 

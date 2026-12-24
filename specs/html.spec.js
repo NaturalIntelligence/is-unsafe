@@ -112,14 +112,58 @@ describe('HTML context — inline event handlers', () => {
   it('flags uppercase event handlers', () => {
     unsafe('ONCLICK=alert(1)');
     unsafe('OnError=alert(1)');
+    unsafe('ONERROR=alert(1)');
+  });
+
+  it('flags handlers in attribute position, including separator bypasses', () => {
+    unsafe('<img src=x onerror=alert(1)>');
+    unsafe('<a onclick = "x">');
+    unsafe('<svg onload=x>');
+    // "/" after the tag name, tab, LF, and CR are real attribute separators.
+    unsafe('<img/onerror=x>');
+    unsafe('<img\tonerror=x>');
+    unsafe('<img\nonerror=x>');
+    unsafe('<img\ronerror=x>');
+    // A closing quote is consumed before the next attribute name.
+    unsafe('<img src="x"onerror=alert(1)>');
+    unsafe("<img src='x'onerror=alert(1)>");
+    unsafe('<img src="x"/onerror=alert(1)>');
+    // Start of the string is attribute position (entity value may be only the handler).
+    unsafe('online=true');
+    unsafe('once = 1');
+  });
+
+  it('flags on*= after a named entity for a quote or slash', () => {
+    unsafe('x&quot;onerror=alert(1)');
+    unsafe('x&apos;onerror=alert(1)');
+    unsafe('<img&sol;onerror=x>');
+    unsafe('x&QUOT;onerror=alert(1)');
+  });
+
+  it('does not flag query parameters or other non-attribute on*= text', () => {
+    // fast-xml-parser#938 — DTD entity value is a URL, not an event handler.
+    safe('?online=true');
+    safe('https://example.test/notes?online=true');
+    safe('https://x.com/a?onload=1');
+    safe('https://x.com/a?foo=1&online=true');
+    safe('https://x.com/a?foo=1&onerror=alert(1)');
+    safe('&onx=1');
+    // Decoded copy must stay safe too (? and = introduced by character refs).
+    safe('&#63;online=true');
+    safe('https://example.test/notes?online&#61;true');
+    // Plain text: predecessor is not an attribute separator.
+    safe('callback(online=true)');
+    safe('version=online=true');
+    safe('100%online=true');
+    safe('phonetic=alphabet');
+    // &amp; is not a quote or slash, so the following query param stays text.
+    safe('https://x.test/a?b=1&amp;online=true');
   });
 
   it('does not flag normal words starting with "on"', () => {
     safe('only one thing matters');
     safe('ongoing process');
     safe('online shopping');
-    // "on" followed by non-word-boundary is safe — "online=" would be flagged
-    // but we only test no-= variants here
   });
 
   it('does not flag "on" without the handler pattern', () => {
